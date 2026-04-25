@@ -1,0 +1,251 @@
+import { useState, useEffect, useRef } from "react";
+import { motion, AnimatePresence } from "motion/react";
+import { generateNextScene, generateInitialScene, generateImageUrl } from "../services/adventureService";
+import { GameState, Scene } from "../types";
+import Sidebar from "./Sidebar";
+import StoryVisual from "./StoryVisual";
+import { LogOut, RefreshCcw, Save, Download, Sun, Moon } from "lucide-react";
+
+interface GameEngineProps {
+  initialTheme: string;
+  initialStyle: string;
+  onExit: () => void;
+  loadState?: GameState;
+}
+
+export default function GameEngine({ initialTheme, initialStyle, onExit, loadState }: GameEngineProps) {
+  const [gameState, setGameState] = useState<GameState>(loadState || {
+    inventory: [],
+    currentQuest: "Awakening...",
+    location: "Initial Locale",
+    history: [],
+    styleDescriptor: initialStyle,
+    reputation: {},
+    health: 100,
+    theme: initialTheme,
+  });
+
+  const [currentScene, setCurrentScene] = useState<Scene | null>(loadState?.history[loadState.history.length - 1] || null);
+  const [isLoading, setIsLoading] = useState(!loadState);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [isLightMode, setIsLightMode] = useState(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (loadState) return;
+
+    async function start() {
+      try {
+        const response = await generateInitialScene(initialTheme, initialStyle);
+        const imageUrl = await generateImageUrl(`${response.imagePrompt}, in style of ${initialStyle}`);
+        
+        const newScene: Scene = {
+          id: crypto.randomUUID(),
+          text: response.storyText,
+          imageUrl,
+          choices: response.choices,
+          adventureLog: `Started journey in ${response.newLocation}`,
+        };
+
+        setCurrentScene(newScene);
+        setGameState(prev => ({
+          ...prev,
+          inventory: response.newInventory,
+          currentQuest: response.newQuest,
+          location: response.newLocation,
+          history: [newScene],
+          reputation: response.newReputation,
+          health: response.newHealth,
+        }));
+      } catch (error) {
+        console.error("Initialization error:", error);
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    start();
+  }, [initialTheme, initialStyle, loadState]);
+
+  useEffect(() => {
+    if (isLightMode) {
+      document.documentElement.classList.add('light');
+    } else {
+      document.documentElement.classList.remove('light');
+    }
+  }, [isLightMode]);
+
+  const handleSave = () => {
+    const saveName = `aetheris_save_${gameState.theme.toLowerCase().replace(/\s+/g, '_')}`;
+    const stateWithDate = { ...gameState, saveDate: new Date().toISOString() };
+    localStorage.setItem(saveName, JSON.stringify(stateWithDate));
+    alert("Game Saved to Archive.");
+  };
+
+  const handleChoice = async (choiceText: string) => {
+    if (isProcessing) return;
+    setIsProcessing(true);
+    
+    try {
+      const response = await generateNextScene(gameState, choiceText);
+      const imageUrl = await generateImageUrl(`${response.imagePrompt}, in style of ${gameState.styleDescriptor}`);
+
+      const nextScene: Scene = {
+        id: crypto.randomUUID(),
+        text: response.storyText,
+        imageUrl,
+        choices: response.choices,
+        adventureLog: `Action: ${choiceText}`,
+      };
+
+      setCurrentScene(nextScene);
+      setGameState(prev => ({
+        ...prev,
+        inventory: response.newInventory,
+        currentQuest: response.newQuest,
+        location: response.newLocation,
+        reputation: response.newReputation,
+        health: response.newHealth,
+        history: [...prev.history, nextScene],
+      }));
+
+      scrollRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (error) {
+      console.error("Choice error:", error);
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const toggleTheme = () => setIsLightMode(!isLightMode);
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-bg-deep flex flex-col items-center justify-center p-6 gap-8 border-8 border-border-subtle">
+        <div className="relative">
+          <motion.div
+            animate={{ rotate: 360 }}
+            transition={{ repeat: Infinity, duration: 20, ease: "linear" }}
+            className="w-32 h-32 border-t border-accent-gold/40 rounded-full"
+          />
+          <div className="absolute inset-0 flex items-center justify-center">
+            <RefreshCcw className="text-accent-gold/60 animate-spin-slow" size={48} />
+          </div>
+        </div>
+        <div className="text-center space-y-2">
+          <p className="text-accent-gold font-serif text-2xl tracking-widest italic animate-pulse">Weaving the Tapestry of Fate</p>
+          <p className="text-text-dim text-[10px] uppercase tracking-[0.5em]">Establishing Connection to the Infinite Archive</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex h-screen bg-bg-deep overflow-hidden selection:bg-accent-gold selection:text-black transition-colors duration-300">
+      <Sidebar 
+        inventory={gameState.inventory} 
+        currentQuest={gameState.currentQuest} 
+        location={gameState.location}
+        reputation={gameState.reputation}
+        health={gameState.health}
+      />
+
+      <main className="flex-1 flex flex-col relative overflow-hidden">
+        {/* Header bar */}
+        <header className="h-20 flex items-center justify-between px-10 border-b border-border-subtle bg-header-bg/80 backdrop-blur-xl z-20 shrink-0">
+          <div className="flex items-center gap-4">
+            <span className="text-[11px] font-serif italic text-accent-gold">Vol. {gameState.history.length}</span>
+            <h1 className="text-2xl font-serif text-text-main tracking-tight">{gameState.location}</h1>
+          </div>
+          <div className="flex items-center gap-6">
+            <div className="flex gap-4 text-[10px] tracking-[0.15em] uppercase text-text-dim font-bold">
+              <span>Chronicle Alpha</span>
+              <span className="text-accent-gold animate-pulse">Active</span>
+            </div>
+            <div className="h-6 w-[1px] bg-border-subtle" />
+            <div className="flex gap-2">
+              <button 
+                onClick={toggleTheme}
+                title="Toggle Light/Dark Mode"
+                className="p-2 text-text-dim hover:text-accent-gold hover:bg-accent-gold/10 rounded-full transition-all"
+              >
+                {isLightMode ? <Moon size={18} /> : <Sun size={18} />}
+              </button>
+              <button 
+                onClick={handleSave}
+                title="Save Journey"
+                className="p-2 text-text-dim hover:text-accent-gold hover:bg-accent-gold/10 rounded-full transition-all"
+              >
+                <Save size={18} />
+              </button>
+              <button 
+                onClick={onExit}
+                title="Exit to Title"
+                className="p-2 text-text-dim hover:text-red-500 hover:bg-red-500/10 rounded-full transition-all"
+              >
+                <LogOut size={18} />
+              </button>
+            </div>
+          </div>
+        </header>
+
+        {/* Content Area */}
+        <div ref={scrollRef} className="flex-1 overflow-y-auto p-10 space-y-10 custom-scrollbar scroll-smooth">
+          <div className="max-w-4xl mx-auto space-y-10">
+            <StoryVisual imageUrl={currentScene?.imageUrl} isLoading={isProcessing} />
+
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={currentScene?.id}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                transition={{ duration: 1, ease: [0.25, 0.1, 0.25, 1] }}
+                className="space-y-12 pb-32"
+              >
+                <article className="max-w-3xl font-serif text-xl leading-relaxed text-text-main/80">
+                  {currentScene?.text.split('\n').map((paragraph, i) => (
+                    <p key={i} className={`mb-6 ${i === 0 ? 'first-letter:text-5xl first-letter:font-bold first-letter:text-accent-gold first-letter:mr-3 first-letter:float-left' : ''}`}>
+                      {paragraph}
+                    </p>
+                  ))}
+                </article>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pb-12">
+                  {currentScene?.choices.map((choice, i) => (
+                    <motion.button
+                      key={i}
+                      disabled={isProcessing}
+                      onClick={() => handleChoice(choice.text)}
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: 0.5 + i * 0.1 }}
+                      whileHover={{ y: -4, borderColor: 'var(--accent-gold)' }}
+                      className="group min-h-[7rem] border border-border-subtle bg-sidebar-bg p-4 text-left transition-all hover:bg-card-bg shadow-lg disabled:opacity-30 flex flex-col justify-between"
+                    >
+                      <span className="block text-[9px] text-text-dim uppercase mb-2 tracking-[0.2em] font-black group-hover:text-accent-gold transition-colors">
+                        Protocol {String.fromCharCode(65 + i)}
+                      </span>
+                      <span className="block text-sm font-medium leading-snug group-hover:text-text-main opacity-80 group-hover:opacity-100">
+                        {choice.text}
+                      </span>
+                    </motion.button>
+                  ))}
+                </div>
+              </motion.div>
+            </AnimatePresence>
+          </div>
+        </div>
+
+        {/* Decorative UI details */}
+        <div className="absolute bottom-4 right-6 pointer-events-none z-20">
+          <div className="text-[9px] uppercase tracking-widest text-text-dim/60 flex items-center gap-3 font-bold bg-card-bg/40 p-2 rounded backdrop-blur-sm">
+            <span>AETHERIS ENGINE CORE v5.1</span>
+            <div className={`w-2 h-2 rounded-full ${isProcessing ? 'bg-accent-gold animate-pulse' : 'bg-accent-gold/20'}`} />
+          </div>
+        </div>
+        
+        <div className="absolute bottom-0 inset-x-0 h-32 pointer-events-none bg-gradient-to-t from-bg-deep via-bg-deep/40 to-transparent z-10" />
+      </main>
+    </div>
+  );
+}

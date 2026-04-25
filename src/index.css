@@ -1,0 +1,90 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Playfair Display", "Georgia", serif;
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+  
+  /* Color Variables mapped to the theme */
+  --color-bg-deep: var(--bg-deep);
+  --color-sidebar-bg: var(--sidebar-bg);
+  --color-card-bg: var(--card-bg);
+  --color-accent-gold: var(--accent-gold);
+  --color-text-dim: var(--text-dim);
+  --color-text-main: var(--text-main);
+  --color-border-subtle: var(--border-subtle);
+  --color-header-bg: var(--header-bg);
+  --color-system-bar: var(--system-bar);
+  --color-button-text: var(--button-text);
+  --image-hero-gradient: var(--hero-gradient);
+}
+
+@layer base {
+  :root {
+    /* Dark Mode Defaults */
+    --bg-deep: #0a0b0d;
+    --sidebar-bg: #121417;
+    --card-bg: #1a1c20;
+    --accent-gold: #c5a059;
+    --text-dim: #6b7280;
+    --text-main: #e0e0e0;
+    --border-subtle: #2a2c30;
+    --header-bg: rgba(0, 0, 0, 0.4);
+    --system-bar: #0d0f11;
+    --button-text: #000000;
+    --hero-gradient: radial-gradient(circle at 50% -20%, #1a1510 0%, #0a0b0d 80%);
+  }
+
+  .light {
+    /* Light Mode Overrides */
+    --bg-deep: #f8f9fa;
+    --sidebar-bg: #ffffff;
+    --card-bg: #f1f3f5;
+    --accent-gold: #8c6d31;
+    --text-dim: #868e96;
+    --text-main: #212529;
+    --border-subtle: #dee2e6;
+    --header-bg: rgba(255, 255, 255, 0.7);
+    --system-bar: #e9ecef;
+    --button-text: #ffffff;
+    --hero-gradient: radial-gradient(circle at 50% -20%, #e9ecef 0%, #f8f9fa 80%);
+  }
+
+  body {
+    @apply bg-bg-deep text-text-main antialiased min-h-screen overflow-hidden border-8 border-border-subtle transition-colors duration-300;
+    font-feature-settings: "ss01", "ss02", "cv01", "cv02";
+  }
+}
+
+@layer utilities {
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+  }
+  
+  .custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    @apply bg-border-subtle rounded-full;
+  }
+  
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    @apply bg-accent-gold/40;
+  }
+
+  .animate-spin-slow {
+    animation: spin 3s linear infinite;
+  }
+
+  @keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  /* Sophisticated Dark specific patterns */
+  .gold-gradient-text {
+    @apply bg-clip-text text-transparent bg-gradient-to-br from-accent-gold to-[#a1824a];
+  }
+}
