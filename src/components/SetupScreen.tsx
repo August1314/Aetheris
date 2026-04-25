@@ -90,7 +90,7 @@ export default function SetupScreen({ onStart, onLoad }: SetupScreenProps) {
                     <div>
                       <p className="font-serif text-accent-gold">{save.state.theme}</p>
                       <p className="text-[10px] opacity-40 uppercase">{save.state.location}</p>
-                      <p className="text-[8px] opacity-20 uppercase mt-1">{new Date(save.state.saveDate || '').toLocaleDateString()}</p>
+                      <p className="text-[8px] opacity-20 uppercase mt-1">{save.state.saveDate ? new Date(save.state.saveDate).toLocaleDateString() : 'Unknown Date'}</p>
                     </div>
                     <Trash2 
                       size={14} 

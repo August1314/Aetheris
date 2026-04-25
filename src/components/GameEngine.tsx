@@ -25,10 +25,12 @@ export default function GameEngine({ initialTheme, initialStyle, onExit, loadSta
     theme: initialTheme,
   });
 
-  const [currentScene, setCurrentScene] = useState<Scene | null>(loadState?.history[loadState.history.length - 1] || null);
+  const [currentScene, setCurrentScene] = useState<Scene | null>(loadState?.history?.[loadState.history.length - 1] || null);
   const [isLoading, setIsLoading] = useState(!loadState);
+  const [error, setError] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [isLightMode, setIsLightMode] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -40,7 +42,7 @@ export default function GameEngine({ initialTheme, initialStyle, onExit, loadSta
         const imageUrl = await generateImageUrl(`${response.imagePrompt}, in style of ${initialStyle}`);
         
         const newScene: Scene = {
-          id: crypto.randomUUID(),
+          id: typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).substring(2),
           text: response.storyText,
           imageUrl,
           choices: response.choices,
@@ -59,6 +61,7 @@ export default function GameEngine({ initialTheme, initialStyle, onExit, loadSta
         }));
       } catch (error) {
         console.error("Initialization error:", error);
+        setError("The archive connection was severed. Please restart the sequence.");
       } finally {
         setIsLoading(false);
       }
@@ -78,7 +81,8 @@ export default function GameEngine({ initialTheme, initialStyle, onExit, loadSta
     const saveName = `aetheris_save_${gameState.theme.toLowerCase().replace(/\s+/g, '_')}`;
     const stateWithDate = { ...gameState, saveDate: new Date().toISOString() };
     localStorage.setItem(saveName, JSON.stringify(stateWithDate));
-    alert("Game Saved to Archive.");
+    setSaveStatus("Journey Archived");
+    setTimeout(() => setSaveStatus(null), 3000);
   };
 
   const handleChoice = async (choiceText: string) => {
@@ -90,7 +94,7 @@ export default function GameEngine({ initialTheme, initialStyle, onExit, loadSta
       const imageUrl = await generateImageUrl(`${response.imagePrompt}, in style of ${gameState.styleDescriptor}`);
 
       const nextScene: Scene = {
-        id: crypto.randomUUID(),
+        id: typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).substring(2),
         text: response.storyText,
         imageUrl,
         choices: response.choices,
@@ -117,6 +121,24 @@ export default function GameEngine({ initialTheme, initialStyle, onExit, loadSta
   };
 
   const toggleTheme = () => setIsLightMode(!isLightMode);
+
+  if (error) {
+    return (
+      <div className="min-h-screen bg-bg-deep flex flex-col items-center justify-center p-6 gap-8 border-8 border-red-900/20">
+        <div className="text-center space-y-6 max-w-md">
+          <div className="w-16 h-1 bg-red-500/40 mx-auto" />
+          <h2 className="text-3xl font-serif text-red-500/80 italic tracking-tight">System Disruption</h2>
+          <p className="text-text-dim text-sm leading-relaxed">{error}</p>
+          <button 
+            onClick={onExit}
+            className="w-full bg-border-subtle hover:bg-accent-gold hover:text-black py-4 rounded font-bold uppercase tracking-widest transition-all text-[10px]"
+          >
+            Return to Core Title
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   if (isLoading) {
     return (
@@ -203,11 +225,13 @@ export default function GameEngine({ initialTheme, initialStyle, onExit, loadSta
                 className="space-y-12 pb-32"
               >
                 <article className="max-w-3xl font-serif text-xl leading-relaxed text-text-main/80">
-                  {currentScene?.text.split('\n').map((paragraph, i) => (
+                  {currentScene?.text ? currentScene.text.split('\n').map((paragraph, i) => (
                     <p key={i} className={`mb-6 ${i === 0 ? 'first-letter:text-5xl first-letter:font-bold first-letter:text-accent-gold first-letter:mr-3 first-letter:float-left' : ''}`}>
                       {paragraph}
                     </p>
-                  ))}
+                  )) : (
+                    <p className="italic text-text-dim">The chronicle data is missing or corrupted...</p>
+                  )}
                 </article>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pb-12">
@@ -237,6 +261,19 @@ export default function GameEngine({ initialTheme, initialStyle, onExit, loadSta
         </div>
 
         {/* Decorative UI details */}
+        <AnimatePresence>
+          {saveStatus && (
+            <motion.div 
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.9 }}
+              className="absolute bottom-20 right-6 z-50 bg-accent-gold text-button-text px-4 py-2 rounded shadow-2xl font-black text-[10px] uppercase tracking-widest border border-white/20"
+            >
+              {saveStatus}
+            </motion.div>
+          )}
+        </AnimatePresence>
+        
         <div className="absolute bottom-4 right-6 pointer-events-none z-20">
           <div className="text-[9px] uppercase tracking-widest text-text-dim/60 flex items-center gap-3 font-bold bg-card-bg/40 p-2 rounded backdrop-blur-sm">
             <span>AETHERIS ENGINE CORE v5.1</span>
