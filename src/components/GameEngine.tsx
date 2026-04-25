@@ -4,6 +4,7 @@ import { generateNextScene, generateInitialScene, generateImageUrl } from "../se
 import { GameState, Scene } from "../types";
 import Sidebar from "./Sidebar";
 import StoryVisual from "./StoryVisual";
+import DynamicBackground from "./DynamicBackground";
 import { LogOut, RefreshCcw, Save, Download, Sun, Moon } from "lucide-react";
 
 interface GameEngineProps {
@@ -23,6 +24,7 @@ export default function GameEngine({ initialTheme, initialStyle, onExit, loadSta
     reputation: {},
     health: 100,
     theme: initialTheme,
+    saveId: typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).substring(2),
   });
 
   const [currentScene, setCurrentScene] = useState<Scene | null>(loadState?.history?.[loadState.history.length - 1] || null);
@@ -47,6 +49,7 @@ export default function GameEngine({ initialTheme, initialStyle, onExit, loadSta
           imageUrl,
           choices: response.choices,
           adventureLog: `Started journey in ${response.newLocation}`,
+          backgroundConfig: response.backgroundConfig,
         };
 
         setCurrentScene(newScene);
@@ -58,6 +61,7 @@ export default function GameEngine({ initialTheme, initialStyle, onExit, loadSta
           history: [newScene],
           reputation: response.newReputation,
           health: response.newHealth,
+          backgroundConfig: response.backgroundConfig,
         }));
       } catch (error) {
         console.error("Initialization error:", error);
@@ -78,9 +82,10 @@ export default function GameEngine({ initialTheme, initialStyle, onExit, loadSta
   }, [isLightMode]);
 
   const handleSave = () => {
-    const saveName = `aetheris_save_${gameState.theme.toLowerCase().replace(/\s+/g, '_')}`;
+    // Using sessionId for state but unique key for every save to allow branching/multiple slots
+    const saveKey = `aetheris_save_${Date.now()}_${gameState.saveId.substring(0, 8)}`;
     const stateWithDate = { ...gameState, saveDate: new Date().toISOString() };
-    localStorage.setItem(saveName, JSON.stringify(stateWithDate));
+    localStorage.setItem(saveKey, JSON.stringify(stateWithDate));
     setSaveStatus("Journey Archived");
     setTimeout(() => setSaveStatus(null), 3000);
   };
@@ -99,6 +104,7 @@ export default function GameEngine({ initialTheme, initialStyle, onExit, loadSta
         imageUrl,
         choices: response.choices,
         adventureLog: `Action: ${choiceText}`,
+        backgroundConfig: response.backgroundConfig,
       };
 
       setCurrentScene(nextScene);
@@ -110,6 +116,7 @@ export default function GameEngine({ initialTheme, initialStyle, onExit, loadSta
         reputation: response.newReputation,
         health: response.newHealth,
         history: [...prev.history, nextScene],
+        backgroundConfig: response.backgroundConfig,
       }));
 
       scrollRef.current?.scrollTo({ top: 0, behavior: "smooth" });
@@ -162,7 +169,9 @@ export default function GameEngine({ initialTheme, initialStyle, onExit, loadSta
   }
 
   return (
-    <div className="flex h-screen bg-bg-deep overflow-hidden selection:bg-accent-gold selection:text-black transition-colors duration-300">
+    <div className="flex h-[100dvh] bg-bg-deep overflow-hidden selection:bg-accent-gold selection:text-black transition-colors duration-300 relative">
+      <DynamicBackground config={gameState.backgroundConfig} />
+      
       <Sidebar 
         inventory={gameState.inventory} 
         currentQuest={gameState.currentQuest} 
@@ -171,48 +180,48 @@ export default function GameEngine({ initialTheme, initialStyle, onExit, loadSta
         health={gameState.health}
       />
 
-      <main className="flex-1 flex flex-col relative overflow-hidden">
+      <main className="flex-1 flex flex-col relative h-full overflow-hidden">
         {/* Header bar */}
-        <header className="h-20 flex items-center justify-between px-10 border-b border-border-subtle bg-header-bg/80 backdrop-blur-xl z-20 shrink-0">
-          <div className="flex items-center gap-4">
-            <span className="text-[11px] font-serif italic text-accent-gold">Vol. {gameState.history.length}</span>
-            <h1 className="text-2xl font-serif text-text-main tracking-tight">{gameState.location}</h1>
+        <header className="h-16 md:h-20 flex items-center justify-between px-4 md:px-10 border-b border-border-subtle bg-header-bg/80 backdrop-blur-xl z-20 shrink-0">
+          <div className="flex items-center gap-4 truncate">
+            <span className="hidden sm:inline text-[11px] font-serif italic text-accent-gold whitespace-nowrap">Vol. {gameState.history.length}</span>
+            <h1 className="text-lg md:text-2xl font-serif text-text-main tracking-tight truncate">{gameState.location}</h1>
           </div>
-          <div className="flex items-center gap-6">
-            <div className="flex gap-4 text-[10px] tracking-[0.15em] uppercase text-text-dim font-bold">
+          <div className="flex items-center gap-3 md:gap-6">
+            <div className="hidden sm:flex gap-4 text-[10px] tracking-[0.15em] uppercase text-text-dim font-bold">
               <span>Chronicle Alpha</span>
               <span className="text-accent-gold animate-pulse">Active</span>
             </div>
-            <div className="h-6 w-[1px] bg-border-subtle" />
-            <div className="flex gap-2">
+            <div className="hidden sm:block h-6 w-[1px] bg-border-subtle" />
+            <div className="flex gap-1 md:gap-2">
               <button 
                 onClick={toggleTheme}
                 title="Toggle Light/Dark Mode"
-                className="p-2 text-text-dim hover:text-accent-gold hover:bg-accent-gold/10 rounded-full transition-all"
+                className="p-1.5 md:p-2 text-text-dim hover:text-accent-gold hover:bg-accent-gold/10 rounded-full transition-all"
               >
-                {isLightMode ? <Moon size={18} /> : <Sun size={18} />}
+                {isLightMode ? <Moon size={16} /> : <Sun size={16} />}
               </button>
               <button 
                 onClick={handleSave}
                 title="Save Journey"
-                className="p-2 text-text-dim hover:text-accent-gold hover:bg-accent-gold/10 rounded-full transition-all"
+                className="p-1.5 md:p-2 text-text-dim hover:text-accent-gold hover:bg-accent-gold/10 rounded-full transition-all"
               >
-                <Save size={18} />
+                <Save size={16} />
               </button>
               <button 
                 onClick={onExit}
                 title="Exit to Title"
-                className="p-2 text-text-dim hover:text-red-500 hover:bg-red-500/10 rounded-full transition-all"
+                className="p-1.5 md:p-2 text-text-dim hover:text-red-500 hover:bg-red-500/10 rounded-full transition-all"
               >
-                <LogOut size={18} />
+                <LogOut size={16} />
               </button>
             </div>
           </div>
         </header>
 
         {/* Content Area */}
-        <div ref={scrollRef} className="flex-1 overflow-y-auto p-10 space-y-10 custom-scrollbar scroll-smooth">
-          <div className="max-w-4xl mx-auto space-y-10">
+        <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 md:p-10 space-y-8 md:space-y-10 custom-scrollbar scroll-smooth touch-pan-y relative z-10">
+          <div className="max-w-4xl mx-auto space-y-8 md:space-y-10">
             <StoryVisual imageUrl={currentScene?.imageUrl} isLoading={isProcessing} />
 
             <AnimatePresence mode="wait">
@@ -222,11 +231,11 @@ export default function GameEngine({ initialTheme, initialStyle, onExit, loadSta
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -10 }}
                 transition={{ duration: 1, ease: [0.25, 0.1, 0.25, 1] }}
-                className="space-y-12 pb-32"
+                className="space-y-8 md:space-y-12 pb-24 md:pb-32"
               >
-                <article className="max-w-3xl font-serif text-xl leading-relaxed text-text-main/80">
+                <article className="max-w-3xl font-serif text-lg md:text-xl leading-relaxed text-text-main/80">
                   {currentScene?.text ? currentScene.text.split('\n').map((paragraph, i) => (
-                    <p key={i} className={`mb-6 ${i === 0 ? 'first-letter:text-5xl first-letter:font-bold first-letter:text-accent-gold first-letter:mr-3 first-letter:float-left' : ''}`}>
+                    <p key={i} className={`mb-6 ${i === 0 ? 'first-letter:text-4xl md:first-letter:text-5xl first-letter:font-bold first-letter:text-accent-gold first-letter:mr-3 first-letter:float-left' : ''}`}>
                       {paragraph}
                     </p>
                   )) : (
@@ -234,7 +243,7 @@ export default function GameEngine({ initialTheme, initialStyle, onExit, loadSta
                   )}
                 </article>
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pb-12">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-4 pb-12">
                   {currentScene?.choices.map((choice, i) => (
                     <motion.button
                       key={i}
@@ -244,7 +253,7 @@ export default function GameEngine({ initialTheme, initialStyle, onExit, loadSta
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ delay: 0.5 + i * 0.1 }}
                       whileHover={{ y: -4, borderColor: 'var(--accent-gold)' }}
-                      className="group min-h-[7rem] border border-border-subtle bg-sidebar-bg p-4 text-left transition-all hover:bg-card-bg shadow-lg disabled:opacity-30 flex flex-col justify-between"
+                      className="group min-h-[6rem] md:min-h-[7rem] border border-border-subtle bg-sidebar-bg p-4 text-left transition-all hover:bg-card-bg shadow-lg disabled:opacity-30 flex flex-col justify-between"
                     >
                       <span className="block text-[9px] text-text-dim uppercase mb-2 tracking-[0.2em] font-black group-hover:text-accent-gold transition-colors">
                         Protocol {String.fromCharCode(65 + i)}

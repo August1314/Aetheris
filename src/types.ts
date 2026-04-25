@@ -7,7 +7,16 @@ export interface GameState {
   reputation: Record<string, number>; // Faction/Character -> score
   health: number; // 0-100 system integrity/health
   theme: string; // The game world theme
+  saveId: string;
   saveDate?: string;
+  backgroundConfig?: BackgroundConfig;
+}
+
+export interface BackgroundConfig {
+  primaryColor: string;
+  secondaryColor: string;
+  effectType: 'mist' | 'stars' | 'particles' | 'pulse' | 'none';
+  intensity: number;
 }
 
 export interface Scene {
@@ -16,6 +25,7 @@ export interface Scene {
   imageUrl?: string;
   choices: Choice[];
   adventureLog: string; // Short summary for context
+  backgroundConfig?: BackgroundConfig;
 }
 
 export interface Choice {
@@ -32,4 +42,5 @@ export interface AdventureResponse {
   newReputation: Record<string, number>;
   newHealth: number;
   imagePrompt: string;
+  backgroundConfig: BackgroundConfig;
 }

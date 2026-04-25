@@ -28,6 +28,7 @@ export async function generateNextScene(
     4. Update REPUTATION scores for factions or characters based on the action. 
     5. Update HEALTH/INTEGRITY (0-100) if the player took damage or healed.
     6. Describe the scene for an image generator (Style: ${gameState.styleDescriptor}).
+    7. Define a dynamic background atmospheric config (primary color, secondary color, effect type, and intensity).
 
     IMPORTANT: Return valid JSON.
   `;
@@ -39,7 +40,7 @@ export async function generateNextScene(
       responseMimeType: "application/json",
       responseSchema: {
         type: Type.OBJECT,
-        required: ["storyText", "choices", "newInventory", "newQuest", "newLocation", "newReputation", "newHealth", "imagePrompt"],
+        required: ["storyText", "choices", "newInventory", "newQuest", "newLocation", "newReputation", "newHealth", "imagePrompt", "backgroundConfig"],
         properties: {
           storyText: { type: Type.STRING },
           choices: {
@@ -59,6 +60,19 @@ export async function generateNextScene(
           newReputation: { type: Type.OBJECT, additionalProperties: { type: Type.NUMBER } },
           newHealth: { type: Type.NUMBER },
           imagePrompt: { type: Type.STRING },
+          backgroundConfig: {
+            type: Type.OBJECT,
+            required: ["primaryColor", "secondaryColor", "effectType", "intensity"],
+            properties: {
+              primaryColor: { type: Type.STRING, description: "HEX color matching the scene mood" },
+              secondaryColor: { type: Type.STRING, description: "HEX secondary color" },
+              effectType: { 
+                type: Type.STRING, 
+                enum: ["mist", "stars", "particles", "pulse", "none"] 
+              },
+              intensity: { type: Type.NUMBER, description: "0 to 1 intensity of movement" }
+            }
+          },
         },
       },
     },
@@ -80,7 +94,7 @@ export async function generateInitialScene(theme: string, style: string): Promis
     Style: ${style}
 
     Establish the starting scene, first quest, location, initial reputation (empty or neutral), and full integrity (100).
-    Provide an image prompt.
+    Provide an image prompt and a dynamic background config.
   `;
 
   const response = await ai.models.generateContent({
@@ -90,7 +104,7 @@ export async function generateInitialScene(theme: string, style: string): Promis
       responseMimeType: "application/json",
       responseSchema: {
         type: Type.OBJECT,
-        required: ["storyText", "choices", "newInventory", "newQuest", "newLocation", "newReputation", "newHealth", "imagePrompt"],
+        required: ["storyText", "choices", "newInventory", "newQuest", "newLocation", "newReputation", "newHealth", "imagePrompt", "backgroundConfig"],
         properties: {
           storyText: { type: Type.STRING },
           choices: {
@@ -110,6 +124,16 @@ export async function generateInitialScene(theme: string, style: string): Promis
           newReputation: { type: Type.OBJECT, additionalProperties: { type: Type.NUMBER } },
           newHealth: { type: Type.NUMBER },
           imagePrompt: { type: Type.STRING },
+          backgroundConfig: {
+            type: Type.OBJECT,
+            required: ["primaryColor", "secondaryColor", "effectType", "intensity"],
+            properties: {
+              primaryColor: { type: Type.STRING, description: "HEX color" },
+              secondaryColor: { type: Type.STRING, description: "HEX color" },
+              effectType: { type: Type.STRING, enum: ["mist", "stars", "particles", "pulse", "none"] },
+              intensity: { type: Type.NUMBER },
+            }
+          },
         },
       },
     },

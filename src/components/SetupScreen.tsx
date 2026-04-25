@@ -44,6 +44,11 @@ export default function SetupScreen({ onStart, onLoad }: SetupScreenProps) {
         }
       }
     }
+    allSaves.sort((a, b) => {
+      const dateA = new Date(a.state.saveDate || 0).getTime();
+      const dateB = new Date(b.state.saveDate || 0).getTime();
+      return dateB - dateA;
+    });
     setSaves(allSaves);
   }, []);
 
@@ -54,11 +59,11 @@ export default function SetupScreen({ onStart, onLoad }: SetupScreenProps) {
   };
 
   return (
-    <div className="min-h-screen bg-bg-deep flex items-center justify-center p-6 bg-hero-gradient border-8 border-border-subtle transition-colors duration-300">
+    <div className="min-h-[100dvh] bg-bg-deep flex items-center justify-center p-4 md:p-10 bg-hero-gradient border-4 md:border-8 border-border-subtle transition-colors duration-300 overflow-y-auto">
       <motion.div 
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="max-w-4xl w-full grid grid-cols-1 lg:grid-cols-12 gap-12"
+        className="max-w-4xl w-full grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 my-auto"
       >
         <div className="lg:col-span-4 space-y-8">
           <div className="text-center lg:text-left space-y-4">
@@ -80,28 +85,37 @@ export default function SetupScreen({ onStart, onLoad }: SetupScreenProps) {
               Saved Chronology
             </h3>
             <div className="space-y-3 max-h-[300px] overflow-y-auto custom-scrollbar pr-2">
-              {saves.length > 0 ? (
-                saves.map((save) => (
-                  <button
-                    key={save.key}
-                    onClick={() => onLoad(save.state)}
-                    className="w-full text-left p-4 rounded border border-border-subtle hover:border-accent-gold/60 bg-bg-deep/40 transition-all group flex justify-between items-center"
-                  >
-                    <div>
-                      <p className="font-serif text-accent-gold">{save.state.theme}</p>
-                      <p className="text-[10px] opacity-40 uppercase">{save.state.location}</p>
-                      <p className="text-[8px] opacity-20 uppercase mt-1">{save.state.saveDate ? new Date(save.state.saveDate).toLocaleDateString() : 'Unknown Date'}</p>
-                    </div>
-                    <Trash2 
-                      size={14} 
-                      className="text-text-dim hover:text-red-500 transition-colors" 
-                      onClick={(e) => deleteSave(save.key, e)}
-                    />
-                  </button>
-                ))
-              ) : (
-                <p className="text-[10px] text-text-dim italic text-center py-8">No saved journeys found in the abyss...</p>
-              )}
+              <AnimatePresence initial={false}>
+                {saves.length > 0 ? (
+                  saves.map((save) => (
+                    <motion.button
+                      key={save.key}
+                      initial={{ opacity: 0, x: -10 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      exit={{ opacity: 0, scale: 0.95 }}
+                      onClick={() => onLoad(save.state)}
+                      className="w-full text-left p-4 rounded border border-border-subtle hover:border-accent-gold/60 bg-bg-deep/40 transition-all group flex justify-between items-center"
+                    >
+                      <div>
+                        <p className="font-serif text-accent-gold">{save.state.theme}</p>
+                        <p className="text-[10px] opacity-40 uppercase">{save.state.location}</p>
+                        <p className="text-[8px] opacity-20 uppercase mt-1">
+                          {save.state.saveDate 
+                            ? new Date(save.state.saveDate).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' }) 
+                            : 'Unknown Date'}
+                        </p>
+                      </div>
+                      <Trash2 
+                        size={14} 
+                        className="text-text-dim hover:text-red-500 transition-colors" 
+                        onClick={(e) => deleteSave(save.key, e)}
+                      />
+                    </motion.button>
+                  ))
+                ) : (
+                  <p className="text-[10px] text-text-dim italic text-center py-8">No saved journeys found in the abyss...</p>
+                )}
+              </AnimatePresence>
             </div>
           </div>
         </div>

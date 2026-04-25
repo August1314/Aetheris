@@ -11,7 +11,7 @@ interface SidebarProps {
 
 export default function Sidebar({ inventory, currentQuest, location, reputation, health }: SidebarProps) {
   return (
-    <aside className="w-80 h-full bg-sidebar-bg border-r border-border-subtle flex flex-col shadow-2xl shrink-0 text-text-main">
+    <aside className="hidden lg:flex w-80 h-full bg-sidebar-bg border-r border-border-subtle flex flex-col shadow-2xl shrink-0 text-text-main">
       {/* Header section */}
       <div className="p-6 border-b border-border-subtle">
         <div className="text-[10px] uppercase tracking-widest text-accent-gold mb-1 font-semibold italic flex items-center gap-2">
